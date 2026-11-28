@@ -43,9 +43,15 @@ modules per program, no filters):
                           memory bar chart; --log-y switches to a log-space
                           KDE)
 
-Two condensed series with the same eight figures are also available, selected
+Condensed series with the same eight figures are also available, selected
 via --series (any combination; default: all):
 
+  selected -> <out-dir>/selected/: baseline, pocr-alias, adv-mtx — the
+            baseline plus the two headline solvers, shown directly (no
+            best-of resolution).
+  duel     -> <out-dir>/duel/: pocr-alias and adv-mtx head to head; the
+            ratio charts use pocr-alias as the reference instead of the
+            baseline.
   reduced  -> <out-dir>/reduced/: baseline, best pocr-based variant, best
            mtx-based variant. Per benchmark, the winner of each family is the
            variant with the lowest value of the quantity that figure plots
@@ -71,7 +77,7 @@ Usage:
     .venv/bin/python plot_results.py [--data PATH] [--out-dir DIR]
                                      [--log-y | --linear-y]
                                      [--grammars PEG PAG] [--keep-empty]
-                                     [--series {full,reduced,mixed} ...]
+                                     [--series {full,selected,duel,reduced,mixed} ...]
                                      [--lang {en,ru}]
                                      [--format {png,pdf,svg}]
 """
@@ -113,6 +119,22 @@ MIXED_COLORS = {
     "mtx": "#2ca02c",
     "adv-mtx": "#d62728",
 }
+# Selected series: baseline plus the two headline solvers (direct, no
+# best-of resolution).
+SELECTED_SOLVERS = ["baseline", "pocr-alias", "adv-mtx"]
+SELECTED_COLORS = {
+    "baseline": "#8c8c8c",
+    "pocr-alias": "#ff7f0e",
+    "adv-mtx": "#d62728",
+}
+# Duel series: the two competitors head to head, with pocr-alias as the
+# reference for the ratio charts.
+DUEL_SOLVERS = ["pocr-alias", "adv-mtx"]
+DUEL_COLORS = {
+    "pocr-alias": "#ff7f0e",
+    "adv-mtx": "#d62728",
+}
+DUEL_REF = "pocr-alias"
 POCR_VARIANTS = ["pocr-hybrid", "pocr-alias"]
 MTX_VARIANTS = ["mtx", "adv-mtx"]
 
@@ -149,6 +171,11 @@ STRINGS = {
         "title_mem_ratio": "Memory improvement vs baseline per benchmark — {label}",
         "title_mem_ratio_bestof": "Memory improvement vs baseline per benchmark (best-of) — {label}",
         "title_mem_ratio_bestpocr": "Memory improvement vs baseline per benchmark (best-pocr) — {label}",
+        "y_speedup_duel": "Speedup vs pocr-alias (x)",
+        "y_mem_ratio_duel": "Memory improvement vs pocr-alias (x)",
+        "title_speedup_duel": "Speedup vs pocr-alias per benchmark (geometric mean) — {label}",
+        "title_speedup_total_duel": "Speedup vs pocr-alias per benchmark (total time) — {label}",
+        "title_mem_ratio_duel": "Memory improvement vs pocr-alias per benchmark — {label}",
         "title_violin_time": "Per-file runtime distribution — {label}",
         "title_violin_time_bestof": "Per-file runtime distribution (best-of) — {label}",
         "title_violin_time_bestpocr": "Per-file runtime distribution (best-pocr) — {label}",
@@ -182,6 +209,11 @@ STRINGS = {
         "title_mem_ratio": "Снижение потребления памяти относительно базового по бенчмаркам — {label}",
         "title_mem_ratio_bestof": "Снижение потребления памяти относительно базового по бенчмаркам (лучший вариант) — {label}",
         "title_mem_ratio_bestpocr": "Снижение потребления памяти относительно базового по бенчмаркам (лучший pocr) — {label}",
+        "y_speedup_duel": "Ускорение относительно pocr-alias (x)",
+        "y_mem_ratio_duel": "Снижение памяти относительно pocr-alias (x)",
+        "title_speedup_duel": "Ускорение относительно pocr-alias по бенчмаркам (среднее геометрическое) — {label}",
+        "title_speedup_total_duel": "Ускорение относительно pocr-alias по бенчмаркам (общее время) — {label}",
+        "title_mem_ratio_duel": "Снижение потребления памяти относительно pocr-alias по бенчмаркам — {label}",
         "title_violin_time": "Распределение времени обработки по файлам — {label}",
         "title_violin_time_bestof": "Распределение времени обработки по файлам (лучший вариант) — {label}",
         "title_violin_time_bestpocr": "Распределение времени обработки по файлам (лучший pocr) — {label}",
@@ -422,11 +454,11 @@ def plot_bars(agg, benches, metric, filename, ylabel, title, out_dir, log_y,
 
 
 def plot_ratio(agg, benches, metric, filename, ylabel, title,
-               out_dir, solvers=None, colors=None):
-    """Grouped bar chart of baseline/solver ratio for `metric` per benchmark.
+               out_dir, solvers=None, colors=None, ref="baseline"):
+    """Grouped bar chart of ref/solver ratio for `metric` per benchmark.
 
     The ratio is computed from the per-benchmark geometric means
-    (baseline geomean / solver geomean), so zero-valued cases cannot cause
+    (ref geomean / solver geomean), so zero-valued cases cannot cause
     division by zero; such benchmarks are simply skipped (NaN bar).
     Always drawn with a log y-axis and a reference line at 1.0. The best
     (highest) bar of each group is labeled with its value.
@@ -434,13 +466,13 @@ def plot_ratio(agg, benches, metric, filename, ylabel, title,
     solvers = SOLVER_ORDER if solvers is None else solvers
     colors = SOLVER_COLORS if colors is None else colors
     fig, ax = plt.subplots(figsize=(14, 6))
-    others = [s for s in solvers if s != "baseline"]
+    others = [s for s in solvers if s != ref]
     width = 0.8 / len(others)
     # ratios[xi][i] = ratio of solver i at benchmark xi (NaN if no data)
     ratios = [[float("nan")] * len(others) for _ in range(len(benches))]
     for i, name in enumerate(others):
         for xi, b in enumerate(benches):
-            base_v = agg[b].get("baseline", {}).get(metric, 0.0)
+            base_v = agg[b].get(ref, {}).get(metric, 0.0)
             sol_v = agg[b].get(name, {}).get(metric, 0.0)
             if base_v > 0 and sol_v > 0:
                 ratios[xi][i] = base_v / sol_v
@@ -615,10 +647,12 @@ def main():
     ap.add_argument(
         "--series",
         nargs="+",
-        choices=["full", "reduced", "mixed"],
-        default=["full", "reduced", "mixed"],
+        choices=["full", "selected", "duel", "reduced", "mixed"],
+        default=["full", "selected", "duel", "reduced", "mixed"],
         help="which series to generate (any combination, default: all): "
-        "'full' = all 5 solvers; 'reduced' = baseline / best-pocr / best-mtx; "
+        "'full' = all 5 solvers; 'selected' = baseline / pocr-alias / adv-mtx; "
+        "'duel' = pocr-alias / adv-mtx (ratios vs pocr-alias); "
+        "'reduced' = baseline / best-pocr / best-mtx; "
         "'mixed' = baseline / best-pocr / mtx / adv-mtx",
     )
     ap.add_argument(
@@ -742,6 +776,207 @@ def main():
             for p in paths:
                 print(f"wrote {p}")
             summarize(agg, benches, g)
+        if "selected" in args.series:
+            sel_dir = os.path.join(args.out_dir, "selected")
+            os.makedirs(sel_dir, exist_ok=True)
+            sel_paths = [
+                plot_bars(
+                    agg,
+                    benches,
+                    "time",
+                    f"time_{g}{ext}",
+                    t["y_time"],
+                    t["title_time"].format(label=label),
+                    sel_dir,
+                    not args.linear_y,
+                    show_range=True,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_bars(
+                    agg,
+                    benches,
+                    "time_sum",
+                    f"time_total_{g}{ext}",
+                    t["y_time_total"],
+                    t["title_time_total"].format(label=label),
+                    sel_dir,
+                    not args.linear_y,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_bars(
+                    agg,
+                    benches,
+                    "mem",
+                    f"memory_{g}{ext}",
+                    t["y_mem"],
+                    t["title_mem"].format(label=label),
+                    sel_dir,
+                    args.log_y,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "time",
+                    f"speedup_{g}{ext}",
+                    t["y_speedup"],
+                    t["title_speedup"].format(label=label),
+                    sel_dir,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "time_sum",
+                    f"speedup_total_{g}{ext}",
+                    t["y_speedup"],
+                    t["title_speedup_total"].format(label=label),
+                    sel_dir,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "mem",
+                    f"memory_ratio_{g}{ext}",
+                    t["y_mem_ratio"],
+                    t["title_mem_ratio"].format(label=label),
+                    sel_dir,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_violin(
+                    resolve_violin(raw_time, benches, SELECTED_SOLVERS),
+                    benches,
+                    f"violin_time_{g}{ext}",
+                    t["title_violin_time"].format(label=label),
+                    sel_dir,
+                    not args.linear_y,
+                    ylabel=t["y_time"],
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                ),
+                plot_violin(
+                    resolve_violin(raw_mem, benches, SELECTED_SOLVERS),
+                    benches,
+                    f"violin_memory_{g}{ext}",
+                    t["title_violin_mem"].format(label=label),
+                    sel_dir,
+                    args.log_y,
+                    solvers=SELECTED_SOLVERS,
+                    colors=SELECTED_COLORS,
+                    ylabel=t["y_mem"],
+                ),
+            ]
+            for p in sel_paths:
+                print(f"wrote {p}")
+        if "duel" in args.series:
+            duel_dir = os.path.join(args.out_dir, "duel")
+            os.makedirs(duel_dir, exist_ok=True)
+            duel_paths = [
+                plot_bars(
+                    agg,
+                    benches,
+                    "time",
+                    f"time_{g}{ext}",
+                    t["y_time"],
+                    t["title_time"].format(label=label),
+                    duel_dir,
+                    not args.linear_y,
+                    show_range=True,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                ),
+                plot_bars(
+                    agg,
+                    benches,
+                    "time_sum",
+                    f"time_total_{g}{ext}",
+                    t["y_time_total"],
+                    t["title_time_total"].format(label=label),
+                    duel_dir,
+                    not args.linear_y,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                ),
+                plot_bars(
+                    agg,
+                    benches,
+                    "mem",
+                    f"memory_{g}{ext}",
+                    t["y_mem"],
+                    t["title_mem"].format(label=label),
+                    duel_dir,
+                    args.log_y,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "time",
+                    f"speedup_{g}{ext}",
+                    t["y_speedup_duel"],
+                    t["title_speedup_duel"].format(label=label),
+                    duel_dir,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                    ref=DUEL_REF,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "time_sum",
+                    f"speedup_total_{g}{ext}",
+                    t["y_speedup_duel"],
+                    t["title_speedup_total_duel"].format(label=label),
+                    duel_dir,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                    ref=DUEL_REF,
+                ),
+                plot_ratio(
+                    agg,
+                    benches,
+                    "mem",
+                    f"memory_ratio_{g}{ext}",
+                    t["y_mem_ratio_duel"],
+                    t["title_mem_ratio_duel"].format(label=label),
+                    duel_dir,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                    ref=DUEL_REF,
+                ),
+                plot_violin(
+                    resolve_violin(raw_time, benches, DUEL_SOLVERS),
+                    benches,
+                    f"violin_time_{g}{ext}",
+                    t["title_violin_time"].format(label=label),
+                    duel_dir,
+                    not args.linear_y,
+                    ylabel=t["y_time"],
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                ),
+                plot_violin(
+                    resolve_violin(raw_mem, benches, DUEL_SOLVERS),
+                    benches,
+                    f"violin_memory_{g}{ext}",
+                    t["title_violin_mem"].format(label=label),
+                    duel_dir,
+                    args.log_y,
+                    solvers=DUEL_SOLVERS,
+                    colors=DUEL_COLORS,
+                    ylabel=t["y_mem"],
+                ),
+            ]
+            for p in duel_paths:
+                print(f"wrote {p}")
         if "reduced" in args.series:
             red_dir = os.path.join(args.out_dir, "reduced")
             os.makedirs(red_dir, exist_ok=True)
