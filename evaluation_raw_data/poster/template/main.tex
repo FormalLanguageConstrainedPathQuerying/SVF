@@ -38,6 +38,8 @@
 \usepackage{subcaption}
 \usepackage{graphicx}
 \usepackage{listings}
+\usepackage{fancyvrb}
+\usepackage{adjustbox}
 \usepackage{mathtools}
 \usepackage{multirow}
 \usepackage[percent]{overpic}
@@ -55,6 +57,11 @@
 
 \usepackage{multicol}
 \usepackage{hyperref}
+\usepackage{minted} % после hyperref; требует -shell-escape
+% Бандл TeX Live latexminted 0.6.0 несовместим с системным Python (>=3.14):
+% argparse передаёт в конструктор парсера kwarg 'color', который ArgParser
+% не принимает. Обёртка bin/latexminted запускает тот же скрипт под Python 3.13.
+\renewcommand{\MintedExecutable}{bin/latexminted}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{makecell}
 \usepackage{enumitem}
@@ -181,12 +188,45 @@ boxshade=plain
   Известные параметры всё равно увеличивают трафик памяти. \textbf{Можно ли автоматически оптимизировать процедуру, если часть параметров известна?}
 \end{posterbox}
 
-\headerbox {Мотивирующий пример}
-{name=matrices,column=0,span=6, row=2, below=CFPQ}%,bottomaligned=sol2}
-{
-\includegraphics[width=\textwidth]{CodeSample1.pdf}
-\vspace{-1cm}
+% Блок в окружении posterbox (а не \headerbox): \headerbox читает контент как
+% аргумент макроса, где Verbatim/minted ломаются; окружение читает в норм. режиме.
+\begin{posterbox}[name=aliasing,column=0,span=6, row=2, below=CFPQ]{Межпроцедурный анализ указателей}
+% Код инлайном: \input внутри minted не раскрывается.
+% Ширина кода = (кол-во символов в самой длинной строке) × (ширина одного символа).
+% Monospace + Verbatim: каждый символ (включая пробелы, которые Verbatim сохраняет)
+% занимает одну ячейку. \settowidth НЕЛЬЗЯ: в обычном режиме TeX схлопывает серии
+% пробелов в один и занижает ширину. Поэтому считаем явно: N × charW.
+% При изменении кода обновите N (длина самой длинной строки, символов).
+\newlength{\aliascharW}
+\settowidth{\aliascharW}{\large\ttfamily 0}   % ширина одной ячейки
+\newlength{\aliascodeW}
+\setlength{\aliascodeW}{\aliascharW}
+\multiply\aliascodeW by 62                      % 62 = самая длинная строка (символов)
+\adjustbox{width=\linewidth}{%
+  \vbox{\hsize=\aliascodeW
+    \begin{minted}[fontsize=\large]{cpp}
+struct Widget { void render(); };
+void* slot;
+
+void stash(void* p) { slot = p; }      // store: через память
+
+void producer() {
+    Widget* w = new Widget;            // addr: w → объект
+    stash(w);                          // copy: w → аргумент p
 }
+
+void consumer() {
+    Widget* w = (Widget*)slot;         // load: память → w
+    w->render();   // тот же объект, что в producer?
+}
+    \end{minted}
+  }%
+}
+\vspace{0.2cm}
+\textbf{producer} и \textbf{consumer} не вызывают друг друга: указатель идёт через память и границу функции — путь $w_1 \xrightarrow{\mathrm{copy}} p \xrightarrow{\mathrm{store}} \mathrm{slot} \xleftarrow{\mathrm{load}} w_2$. Анализатор обязан связать их. На реальных программах таких путей — миллионы, и классический worklist-алгоритм идёт по ним по одному: минуты–часы на файл.
+
+\textbf{Почему важно:} от ответа зависят devirtualization, dead-store elimination, поиск UAF/утечек и многое другое.
+\end{posterbox}
 
 \headerbox {Результаты}{name=results,column=4,row=0, span=4, bottomaligned=CFPQ}{
 \begin{itemize}
@@ -216,7 +256,7 @@ boxshade=plain
 
 
 \headerbox {Частичная оценка~\cite{Jones:1993:PEA:153676}}
-{name=impl,column=6,span=6, row=2, below=results, bottomaligned=matrices}
+{name=impl,column=6,span=6, row=2, below=results, bottomaligned=aliasing}
 {
 \vspace{-0.4cm}
 {\small{$$
@@ -235,7 +275,7 @@ $$}}
 
 
 
-\headerbox{Оценка: поиск подстрок}{name=rdfs,span=9,column=3,row=3,below=matrices}{
+\headerbox{Оценка: поиск подстрок}{name=rdfs,span=9,column=3,row=3,below=aliasing}{
 %\vspace{0.05cm}
 %\begin{table}[h]
 %\rowcolors{1}{}{red}
@@ -260,7 +300,7 @@ $$}}
 \vspace{-0.1cm}
 }
 
-\headerbox{Реализация}{name=impl,span=3,column=0,row=3,below=matrices}{
+\headerbox{Реализация}{name=impl,span=3,column=0,row=3,below=aliasing}{
 Мы используем фреймворк AnyDSL~\cite{LeiBa} для частичной оценки ahead-of-time.
 \begin{itemize}
   \item Поиск подстрок: частично оценённая наивная реализация и наивная реализация с различными расположениями шаблонов.

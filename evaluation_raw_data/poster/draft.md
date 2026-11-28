@@ -115,6 +115,18 @@ void consumer() {
 
 Требования к примеру (соблюдены): в терминах кода, а не графов/грамматик; межпроцедурный; соответствует реальному анализу (potential aliasing), не выдуман.
 
+**Статус: реализован в постере** (блок «Межпроцедурный анализ указателей», имя `aliasing`). Подсветка — **minted** (pygments, стиль `default`), код **инлайном** в `main.tex` (не `\input` — внутри minted он не раскрывается). Размер `\large`.
+
+Технические нюансы (важно при правке):
+- Блок оформлен как **окружение `posterbox`**, а НЕ `\headerbox`: `\headerbox` читает контент как аргумент макроса, где fancyvrb/Verbatim (а значит и minted) ломаются («Paragraph ended before \FV@BeginScanning»). Окружение `posterbox` читает контент в нормальном режиме — Verbatim работает (это и задокументировано в baposter: «Turned headerbox cmd into posterbox environment (allows verbatim)»).
+- Масштабирование в ширину блока — **adjustbox**: код кладётся в `\vbox` (vertical mode, там Verbatim жив), а готовый box масштабируется `\adjustbox{width=\linewidth}{...}`. **Без `minipage`.**
+  - **Почему `\vbox`, а не `minipage`/`\hbox`:** fancyvrb/Verbatim (а значит и minted) требует vertical mode. `\hbox`/`collectbox` (внутренности adjustbox) — LR mode → «Not allowed in LR mode». `\vbox` — vertical mode, и его ширина = `\hsize`, который мы задаём явно. Ключевая деталь: после `\end{minted}` обязателен **перенос строки** перед закрывающей `}` vbox — иначе fancyvrb-сканер ругается «Extraneous input `}}` between \end{minted} and line end».
+  - **Ширина кода — без магического числа.** Monospace + Verbatim: каждый символ (включая пробелы, которые Verbatim **сохраняет**) = одна ячейка. Поэтому естественная ширина = `(кол-во символов в самой длинной строке) × (ширина одного символа)`. В `main.tex`: `\settowidth{\aliascharW}{\large\ttfamily 0}` (ширина ячейки) и `\multiply\aliascodeW by 62` (62 = самая длинная строка). При смене размера шрифта ширина пересчитывается автоматически.
+  - **Почему НЕ `\settowidth` на строке кода:** в обычном horizontal mode TeX **схлопывает серии пробелов в один** (проверено: `a b`/`a  b`/`a   b` дают одинаковую ширину), а ведущие пробелы игнорирует. Verbatim пробелы сохраняет. Поэтому `\settowidth` строки кода занижает ширину (наша самая длинная строка: 62 символа → `\settowidth` даёт 34 ячейки, а реально 62). Отсюда и формула `N × charW` вместо `\settowidth`.
+  - **История бага (для справки):** первая попытка — `minipage` фикс. ширины `\linewidth` + `adjustbox{width=\linewidth}` → масштаб 1:1, код вылезал вправо (box имел ширину `\hsize`, а не естественную). Вторая — хардкод `430pt` (грязный хак). Итог — вычисляемая ширина + `\vbox`.
+- minted требует `-shell-escape` и **несколько проходов** (первый пишет placeholder `<MINTED>`, следующие подставляют подсветку). Кэш — в `_minted/` (служебный, в git не попадает).
+- **Обёртка `bin/latexminted`**: бандл TeX Live `latexminted` 0.6.0 несовместим с системным Python ≥3.14 (argparse передаёт в конструктор парсера kwarg `color`, который `ArgParser.__init__` не принимает → TypeError на любой подкоманде). Обёртка запускает тот же `latexminted.py` под Python 3.13 (из `evaluation_raw_data/.venv`). В `main.tex`: `\renewcommand{\MintedExecutable}{bin/latexminted}`.
+
 ### 4.3 Блок «Контекст» (SVF + LLVM)
 
 2–3 строки: SVF — фреймворк статического анализа LLVM IR (SVFIR, constraint graph, value-flow). CFL-анализ — ядро pointer-анализа (potential aliasing). Мы заменили решатель CFL внутри SVF на матричный. Пайплайн одной строкой: `C++ → clang → LLVM IR → SVF → CFL-решатель`.
