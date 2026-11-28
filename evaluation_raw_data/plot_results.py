@@ -63,11 +63,16 @@ span ~5 decades); use --linear-y for linear. The memory chart is linear
 by default; use --log-y for log. The ratio charts are always log-scaled.
 Time is displayed in seconds (the raw records are in milliseconds).
 
+Language: figure titles and axis labels are English by default; use
+--lang ru for Russian. All translatable strings live in the STRINGS
+block near the top of the file.
+
 Usage:
     .venv/bin/python plot_results.py [--data PATH] [--out-dir DIR]
                                      [--log-y | --linear-y]
                                      [--grammars PEG PAG] [--keep-empty]
                                      [--series {full,reduced,mixed} ...]
+                                     [--lang {en,ru}]
 """
 
 import argparse
@@ -82,7 +87,6 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 
 GRAMMARS = ("PEG", "PAG")
-GRAMMAR_LABEL = {"PEG": "copy-grammar (PEG)", "PAG": "mem-grammar (PAG)"}
 SOLVER_ORDER = ["baseline", "pocr-hybrid", "pocr-alias", "mtx", "adv-mtx"]
 SOLVER_COLORS = {
     "baseline": "#8c8c8c",
@@ -110,6 +114,83 @@ MIXED_COLORS = {
 }
 POCR_VARIANTS = ["pocr-hybrid", "pocr-alias"]
 MTX_VARIANTS = ["mtx", "adv-mtx"]
+
+# ---------------------------------------------------------------------------
+# Translations for the language-dependent plot text (figure titles and
+# y-axis labels). This block is the single place to edit when tuning a
+# translation; add a new language by copying the "en" entry and translating
+# the values. "{label}" is replaced with the grammar label at plot time.
+# ---------------------------------------------------------------------------
+STRINGS = {
+    "en": {
+        "grammar_PEG": "copy-grammar (PEG)",
+        "grammar_PAG": "mem-grammar (PAG)",
+        "y_time": "Time (s)",
+        "y_time_total": "Total time (s)",
+        "y_mem": "Peak memory (GB)",
+        "y_speedup": "Speedup vs baseline (x)",
+        "y_mem_ratio": "Memory improvement vs baseline (x)",
+        "title_time": "Geometric-mean runtime per benchmark (min-max over files) — {label}",
+        "title_time_bestof": "Geometric-mean runtime per benchmark (min-max over files, best-of) — {label}",
+        "title_time_bestpocr": "Geometric-mean runtime per benchmark (min-max over files, best-pocr) — {label}",
+        "title_time_total": "Total runtime per benchmark (sum over files) — {label}",
+        "title_time_total_bestof": "Total runtime per benchmark (sum over files, best-of) — {label}",
+        "title_time_total_bestpocr": "Total runtime per benchmark (sum over files, best-pocr) — {label}",
+        "title_mem": "Geometric-mean peak memory per benchmark — {label}",
+        "title_mem_bestof": "Geometric-mean peak memory per benchmark (best-of) — {label}",
+        "title_mem_bestpocr": "Geometric-mean peak memory per benchmark (best-pocr) — {label}",
+        "title_speedup": "Speedup vs baseline per benchmark (geometric mean) — {label}",
+        "title_speedup_bestof": "Speedup vs baseline per benchmark (geometric mean, best-of) — {label}",
+        "title_speedup_bestpocr": "Speedup vs baseline per benchmark (geometric mean, best-pocr) — {label}",
+        "title_speedup_total": "Speedup vs baseline per benchmark (total time) — {label}",
+        "title_speedup_total_bestof": "Speedup vs baseline per benchmark (total time, best-of) — {label}",
+        "title_speedup_total_bestpocr": "Speedup vs baseline per benchmark (total time, best-pocr) — {label}",
+        "title_mem_ratio": "Memory improvement vs baseline per benchmark — {label}",
+        "title_mem_ratio_bestof": "Memory improvement vs baseline per benchmark (best-of) — {label}",
+        "title_mem_ratio_bestpocr": "Memory improvement vs baseline per benchmark (best-pocr) — {label}",
+        "title_violin_time": "Per-file runtime distribution — {label}",
+        "title_violin_time_bestof": "Per-file runtime distribution (best-of) — {label}",
+        "title_violin_time_bestpocr": "Per-file runtime distribution (best-pocr) — {label}",
+        "title_violin_mem": "Per-file peak memory distribution — {label}",
+        "title_violin_mem_bestof": "Per-file peak memory distribution (best-of) — {label}",
+        "title_violin_mem_bestpocr": "Per-file peak memory distribution (best-pocr) — {label}",
+    },
+    "ru": {
+        "grammar_PEG": "copy-грамматика (PEG)",
+        "grammar_PAG": "mem-грамматика (PAG)",
+        "y_time": "Время (с)",
+        "y_time_total": "Общее время (с)",
+        "y_mem": "Пиковая память (ГБ)",
+        "y_speedup": "Ускорение относительно базового (x)",
+        "y_mem_ratio": "Снижение памяти относительно базового (x)",
+        "title_time": "Среднее геометрическое время на бенчмарк (мин–макс по файлам) — {label}",
+        "title_time_bestof": "Среднее геометрическое время на бенчмарк (мин–макс по файлам, лучший вариант) — {label}",
+        "title_time_bestpocr": "Среднее геометрическое время на бенчмарк (мин–макс по файлам, лучший pocr) — {label}",
+        "title_time_total": "Общее время на бенчмарк (сумма по файлам) — {label}",
+        "title_time_total_bestof": "Общее время на бенчмарк (сумма по файлам, лучший вариант) — {label}",
+        "title_time_total_bestpocr": "Общее время на бенчмарк (сумма по файлам, лучший pocr) — {label}",
+        "title_mem": "Среднее геометрическое пиковое потребление памяти на бенчмарк — {label}",
+        "title_mem_bestof": "Среднее геометрическое пиковое потребление памяти на бенчмарк (лучший вариант) — {label}",
+        "title_mem_bestpocr": "Среднее геометрическое пиковое потребление памяти на бенчмарк (лучший pocr) — {label}",
+        "title_speedup": "Ускорение относительно базового по бенчмаркам (среднее геометрическое) — {label}",
+        "title_speedup_bestof": "Ускорение относительно базового по бенчмаркам (среднее геометрическое, лучший вариант) — {label}",
+        "title_speedup_bestpocr": "Ускорение относительно базового по бенчмаркам (среднее геометрическое, лучший pocr) — {label}",
+        "title_speedup_total": "Ускорение относительно базового по бенчмаркам (общее время) — {label}",
+        "title_speedup_total_bestof": "Ускорение относительно базового по бенчмаркам (общее время, лучший вариант) — {label}",
+        "title_speedup_total_bestpocr": "Ускорение относительно базового по бенчмаркам (общее время, лучший pocr) — {label}",
+        "title_mem_ratio": "Снижение потребления памяти относительно базового по бенчмаркам — {label}",
+        "title_mem_ratio_bestof": "Снижение потребления памяти относительно базового по бенчмаркам (лучший вариант) — {label}",
+        "title_mem_ratio_bestpocr": "Снижение потребления памяти относительно базового по бенчмаркам (лучший pocr) — {label}",
+        "title_violin_time": "Распределение времени обработки по файлам — {label}",
+        "title_violin_time_bestof": "Распределение времени обработки по файлам (лучший вариант) — {label}",
+        "title_violin_time_bestpocr": "Распределение времени обработки по файлам (лучший pocr) — {label}",
+        "title_violin_mem": "Распределение пиковой памяти по файлам — {label}",
+        "title_violin_mem_bestof": "Распределение пиковой памяти по файлам (лучший вариант) — {label}",
+        "title_violin_mem_bestpocr": "Распределение пиковой памяти по файлам (лучший pocr) — {label}",
+    },
+}
+# English grammar labels for console output (plots use STRINGS[args.lang]).
+GRAMMAR_LABEL = {g: STRINGS["en"][f"grammar_{g}"] for g in GRAMMARS}
 
 
 def load_data(path):
@@ -287,7 +368,9 @@ def _style_axes(ax, benches, ylabel, title, log_y, center_offset=0.0):
     ax.set_ylabel(ylabel)
     ax.set_title(title)
     ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=8, loc="upper left")
+    handles, _ = ax.get_legend_handles_labels()
+    if handles:
+        ax.legend(fontsize=8, loc="upper left")
     if log_y:
         ax.set_yscale("log")
 
@@ -337,7 +420,7 @@ def plot_bars(agg, benches, metric, filename, ylabel, title, out_dir, log_y,
     return path
 
 
-def plot_ratio(agg, benches, grammar, metric, filename, ylabel, title_prefix,
+def plot_ratio(agg, benches, metric, filename, ylabel, title,
                out_dir, solvers=None, colors=None):
     """Grouped bar chart of baseline/solver ratio for `metric` per benchmark.
 
@@ -386,7 +469,7 @@ def plot_ratio(agg, benches, grammar, metric, filename, ylabel, title_prefix,
         ax,
         benches,
         ylabel,
-        f"{title_prefix} — {GRAMMAR_LABEL[grammar]}",
+        title,
         log_y=True,
         center_offset=(len(others) - 1) * width / 2,
     )
@@ -398,7 +481,7 @@ def plot_ratio(agg, benches, grammar, metric, filename, ylabel, title_prefix,
 
 
 def plot_violin(datasets_by_solver, benches, filename, title, out_dir, log,
-                solvers=None, colors=None, ylabel="Time (s)"):
+                ylabel, solvers=None, colors=None):
     """Grouped violin plot of per-file values, one violin per (bench, solver).
 
     When log is true the times are transformed to log10 before the KDE so the
@@ -537,10 +620,17 @@ def main():
         "'full' = all 5 solvers; 'reduced' = baseline / best-pocr / best-mtx; "
         "'mixed' = baseline / best-pocr / mtx / adv-mtx",
     )
+    ap.add_argument(
+        "--lang",
+        choices=sorted(STRINGS),
+        default="en",
+        help="language for plot titles and axis labels (default: %(default)s)",
+    )
     args = ap.parse_args()
 
     data = load_data(args.data)
     os.makedirs(args.out_dir, exist_ok=True)
+    t = STRINGS[args.lang]
 
     # Selection criteria for the reduced best-of series: the winning variant
     # per benchmark is the one with the lowest value of the quantity the
@@ -557,7 +647,7 @@ def main():
                                      skip_empty=not args.keep_empty)
         raw_mem, _ = collect_values(data, g, 2, 1 / 1024.0 / 1024.0,
                                     skip_empty=not args.keep_empty)
-        label = GRAMMAR_LABEL[g]
+        label = t[f"grammar_{g}"]
         if "full" in args.series:
             paths = [
                 plot_bars(
@@ -565,8 +655,8 @@ def main():
                     benches,
                     "time",
                     f"time_{g}.png",
-                    "Time (s)",
-                    f"Geometric-mean runtime per benchmark (min-max over files) — {label}",
+                    t["y_time"],
+                    t["title_time"].format(label=label),
                     args.out_dir,
                     not args.linear_y,
                     show_range=True,
@@ -576,8 +666,8 @@ def main():
                     benches,
                     "time_sum",
                     f"time_total_{g}.png",
-                    "Total time (s)",
-                    f"Total runtime per benchmark (sum over files) — {label}",
+                    t["y_time_total"],
+                    t["title_time_total"].format(label=label),
                     args.out_dir,
                     not args.linear_y,
                 ),
@@ -586,48 +676,46 @@ def main():
                     benches,
                     "mem",
                     f"memory_{g}.png",
-                    "Peak memory (GB)",
-                    f"Geometric-mean peak memory per benchmark — {label}",
+                    t["y_mem"],
+                    t["title_mem"].format(label=label),
                     args.out_dir,
                     args.log_y,
                 ),
                 plot_ratio(
                     agg,
                     benches,
-                    g,
                     "time",
                     f"speedup_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (geometric mean)",
+                    t["y_speedup"],
+                    t["title_speedup"].format(label=label),
                     args.out_dir,
                 ),
                 plot_ratio(
                     agg,
                     benches,
-                    g,
                     "time_sum",
                     f"speedup_total_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (total time)",
+                    t["y_speedup"],
+                    t["title_speedup_total"].format(label=label),
                     args.out_dir,
                 ),
                 plot_ratio(
                     agg,
                     benches,
-                    g,
                     "mem",
                     f"memory_ratio_{g}.png",
-                    "Memory improvement vs baseline (x)",
-                    "Memory improvement vs baseline per benchmark",
+                    t["y_mem_ratio"],
+                    t["title_mem_ratio"].format(label=label),
                     args.out_dir,
                 ),
                 plot_violin(
                     resolve_violin(raw_time, benches, SOLVER_ORDER),
                     benches,
                     f"violin_time_{g}.png",
-                    f"Per-file runtime distribution — {label}",
+                    t["title_violin_time"].format(label=label),
                     args.out_dir,
                     not args.linear_y,
+                    ylabel=t["y_time"],
                     solvers=SOLVER_ORDER,
                     colors=SOLVER_COLORS,
                 ),
@@ -635,12 +723,12 @@ def main():
                     resolve_violin(raw_mem, benches, SOLVER_ORDER),
                     benches,
                     f"violin_memory_{g}.png",
-                    f"Per-file peak memory distribution — {label}",
+                    t["title_violin_mem"].format(label=label),
                     args.out_dir,
                     args.log_y,
                     solvers=SOLVER_ORDER,
                     colors=SOLVER_COLORS,
-                    ylabel="Peak memory (GB)",
+                    ylabel=t["y_mem"],
                 ),
             ]
             for p in paths:
@@ -655,8 +743,8 @@ def main():
                     benches,
                     "time",
                     f"time_{g}.png",
-                    "Time (s)",
-                    f"Geometric-mean runtime per benchmark (min-max over files, best-of) — {label}",
+                    t["y_time"],
+                    t["title_time_bestof"].format(label=label),
                     red_dir,
                     not args.linear_y,
                     show_range=True,
@@ -668,8 +756,8 @@ def main():
                     benches,
                     "time_sum",
                     f"time_total_{g}.png",
-                    "Total time (s)",
-                    f"Total runtime per benchmark (sum over files, best-of) — {label}",
+                    t["y_time_total"],
+                    t["title_time_total_bestof"].format(label=label),
                     red_dir,
                     not args.linear_y,
                     solvers=REDUCED_SOLVERS,
@@ -680,8 +768,8 @@ def main():
                     benches,
                     "mem",
                     f"memory_{g}.png",
-                    "Peak memory (GB)",
-                    f"Geometric-mean peak memory per benchmark (best-of) — {label}",
+                    t["y_mem"],
+                    t["title_mem_bestof"].format(label=label),
                     red_dir,
                     args.log_y,
                     solvers=REDUCED_SOLVERS,
@@ -690,11 +778,10 @@ def main():
                 plot_ratio(
                     resolve_best(agg, benches, sel_time),
                     benches,
-                    g,
                     "time",
                     f"speedup_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (geometric mean, best-of)",
+                    t["y_speedup"],
+                    t["title_speedup_bestof"].format(label=label),
                     red_dir,
                     solvers=REDUCED_SOLVERS,
                     colors=REDUCED_COLORS,
@@ -702,11 +789,10 @@ def main():
                 plot_ratio(
                     resolve_best(agg, benches, sel_time_sum),
                     benches,
-                    g,
                     "time_sum",
                     f"speedup_total_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (total time, best-of)",
+                    t["y_speedup"],
+                    t["title_speedup_total_bestof"].format(label=label),
                     red_dir,
                     solvers=REDUCED_SOLVERS,
                     colors=REDUCED_COLORS,
@@ -714,11 +800,10 @@ def main():
                 plot_ratio(
                     resolve_best(agg, benches, sel_mem),
                     benches,
-                    g,
                     "mem",
                     f"memory_ratio_{g}.png",
-                    "Memory improvement vs baseline (x)",
-                    "Memory improvement vs baseline per benchmark (best-of)",
+                    t["y_mem_ratio"],
+                    t["title_mem_ratio_bestof"].format(label=label),
                     red_dir,
                     solvers=REDUCED_SOLVERS,
                     colors=REDUCED_COLORS,
@@ -727,9 +812,10 @@ def main():
                     resolve_violin(raw_time, benches, REDUCED_SOLVERS),
                     benches,
                     f"violin_time_{g}.png",
-                    f"Per-file runtime distribution (best-of) — {label}",
+                    t["title_violin_time_bestof"].format(label=label),
                     red_dir,
                     not args.linear_y,
+                    ylabel=t["y_time"],
                     solvers=REDUCED_SOLVERS,
                     colors=REDUCED_COLORS,
                 ),
@@ -737,12 +823,12 @@ def main():
                     resolve_violin(raw_mem, benches, REDUCED_SOLVERS),
                     benches,
                     f"violin_memory_{g}.png",
-                    f"Per-file peak memory distribution (best-of) — {label}",
+                    t["title_violin_mem_bestof"].format(label=label),
                     red_dir,
                     args.log_y,
                     solvers=REDUCED_SOLVERS,
                     colors=REDUCED_COLORS,
-                    ylabel="Peak memory (GB)",
+                    ylabel=t["y_mem"],
                 ),
             ]
             for p in red_paths:
@@ -756,8 +842,8 @@ def main():
                     benches,
                     "time",
                     f"time_{g}.png",
-                    "Time (s)",
-                    f"Geometric-mean runtime per benchmark (min-max over files, best-pocr) — {label}",
+                    t["y_time"],
+                    t["title_time_bestpocr"].format(label=label),
                     mix_dir,
                     not args.linear_y,
                     show_range=True,
@@ -769,8 +855,8 @@ def main():
                     benches,
                     "time_sum",
                     f"time_total_{g}.png",
-                    "Total time (s)",
-                    f"Total runtime per benchmark (sum over files, best-pocr) — {label}",
+                    t["y_time_total"],
+                    t["title_time_total_bestpocr"].format(label=label),
                     mix_dir,
                     not args.linear_y,
                     solvers=MIXED_SOLVERS,
@@ -781,8 +867,8 @@ def main():
                     benches,
                     "mem",
                     f"memory_{g}.png",
-                    "Peak memory (GB)",
-                    f"Geometric-mean peak memory per benchmark (best-pocr) — {label}",
+                    t["y_mem"],
+                    t["title_mem_bestpocr"].format(label=label),
                     mix_dir,
                     args.log_y,
                     solvers=MIXED_SOLVERS,
@@ -791,11 +877,10 @@ def main():
                 plot_ratio(
                     resolve_best_pocr(agg, benches, sel_time),
                     benches,
-                    g,
                     "time",
                     f"speedup_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (geometric mean, best-pocr)",
+                    t["y_speedup"],
+                    t["title_speedup_bestpocr"].format(label=label),
                     mix_dir,
                     solvers=MIXED_SOLVERS,
                     colors=MIXED_COLORS,
@@ -803,11 +888,10 @@ def main():
                 plot_ratio(
                     resolve_best_pocr(agg, benches, sel_time_sum),
                     benches,
-                    g,
                     "time_sum",
                     f"speedup_total_{g}.png",
-                    "Speedup vs baseline (x)",
-                    "Speedup vs baseline per benchmark (total time, best-pocr)",
+                    t["y_speedup"],
+                    t["title_speedup_total_bestpocr"].format(label=label),
                     mix_dir,
                     solvers=MIXED_SOLVERS,
                     colors=MIXED_COLORS,
@@ -815,11 +899,10 @@ def main():
                 plot_ratio(
                     resolve_best_pocr(agg, benches, sel_mem),
                     benches,
-                    g,
                     "mem",
                     f"memory_ratio_{g}.png",
-                    "Memory improvement vs baseline (x)",
-                    "Memory improvement vs baseline per benchmark (best-pocr)",
+                    t["y_mem_ratio"],
+                    t["title_mem_ratio_bestpocr"].format(label=label),
                     mix_dir,
                     solvers=MIXED_SOLVERS,
                     colors=MIXED_COLORS,
@@ -828,9 +911,10 @@ def main():
                     resolve_violin(raw_time, benches, MIXED_SOLVERS),
                     benches,
                     f"violin_time_{g}.png",
-                    f"Per-file runtime distribution (best-pocr) — {label}",
+                    t["title_violin_time_bestpocr"].format(label=label),
                     mix_dir,
                     not args.linear_y,
+                    ylabel=t["y_time"],
                     solvers=MIXED_SOLVERS,
                     colors=MIXED_COLORS,
                 ),
@@ -838,12 +922,12 @@ def main():
                     resolve_violin(raw_mem, benches, MIXED_SOLVERS),
                     benches,
                     f"violin_memory_{g}.png",
-                    f"Per-file peak memory distribution (best-pocr) — {label}",
+                    t["title_violin_mem_bestpocr"].format(label=label),
                     mix_dir,
                     args.log_y,
                     solvers=MIXED_SOLVERS,
                     colors=MIXED_COLORS,
-                    ylabel="Peak memory (GB)",
+                    ylabel=t["y_mem"],
                 ),
             ]
             for p in mix_paths:
