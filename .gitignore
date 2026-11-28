@@ -23,6 +23,8 @@ doxygen/
 *.aux
 *.bbl
 *.blg
+*.pyg
+_minted/
 *.status
 *.obj
 *.svf

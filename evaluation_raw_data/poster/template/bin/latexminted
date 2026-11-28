@@ -1,0 +1,22 @@
+#!/bin/sh
+# Wrapper for TeX Live's bundled latexminted.
+#
+# The bundled latexminted 0.6.0 is incompatible with Python >= 3.14:
+# argparse's _SubParsersAction.add_parser() now passes a 'color' keyword
+# argument to the parser class, which latexminted's ArgParser.__init__
+# (which only accepts 'prog') rejects with a TypeError. As a result every
+# subcommand (config/styledef/highlight/...) aborts and minted falls back to
+# unhighlighted output.
+#
+# This wrapper runs the same latexminted.py under a compatible interpreter
+# (Python 3.13), preferring the project's virtualenv, then any python3.1x
+# (x <= 3) on the PATH.
+LM_PY="/usr/share/texlive/texmf-dist/scripts/minted/latexminted.py"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+for py in "$HERE/../../../.venv/bin/python" python3.13 python3.12 python3.11; do
+  if "$py" "$LM_PY" --version >/dev/null 2>&1; then
+    exec "$py" "$LM_PY" "$@"
+  fi
+done
+echo "latexminted wrapper: no compatible Python interpreter (<=3.13) found" >&2
+exit 1

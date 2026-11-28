@@ -1,4 +1,4 @@
-xelatex -interaction=nonstopmode main.tex
+xelatex -shell-escape -interaction=nonstopmode main.tex
 bibtex main
-xelatex -interaction=nonstopmode main.tex
-xelatex -interaction=nonstopmode main.tex
+xelatex -shell-escape -interaction=nonstopmode main.tex
+xelatex -shell-escape -interaction=nonstopmode main.tex
