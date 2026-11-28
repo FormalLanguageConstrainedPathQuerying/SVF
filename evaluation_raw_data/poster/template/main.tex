@@ -137,7 +137,9 @@ at (#3) {#4};
   % так рамка масштабируется вместе с треугольником (scale этого не делает).
   \setlength{\warntrH}{#1}%
   \pgfmathsetmacro{\warntrN}{\the\warntrH/1pt}%
-  \tikz[baseline={0.40*\warntrN pt}]{%
+  % baseline на нижней точке треугольника (y=0): дно иконки садится на
+  % базовую линию текста — выравнивание по нижнему краю, а не по центру.
+  \tikz[baseline={0pt}]{%
     \filldraw[fill=white, draw=warnred, line width={0.108*\warntrN pt}, rounded corners={0.07*\warntrN pt}]
       (0,{\warntrN pt}) -- (-{0.55*\warntrN pt},0) -- ({0.55*\warntrN pt},0) -- cycle;
     \fill[black]
