@@ -127,6 +127,29 @@ at (#3) {#4};
            }
 }
 
+% Знак предупреждения — перерисован в TikZ под figures/causion.png:
+% белый скруглённый треугольник, красная рамка #CC0000, чёрный «!».
+% Вне треугольника — прозрачный фон. Аргумент — высота треугольника (напр. 1.1em).
+\definecolor{warnred}{RGB}{204,0,0}
+\newlength{\warntrH}
+\newcommand{\warntriangle}[1]{%
+  % Все координаты и толщина рамки — доли высоты (\warntrN, в pt):
+  % так рамка масштабируется вместе с треугольником (scale этого не делает).
+  \setlength{\warntrH}{#1}%
+  \pgfmathsetmacro{\warntrN}{\the\warntrH/1pt}%
+  \tikz[baseline={0.40*\warntrN pt}]{%
+    \filldraw[fill=white, draw=warnred, line width={0.108*\warntrN pt}, rounded corners={0.07*\warntrN pt}]
+      (0,{\warntrN pt}) -- (-{0.55*\warntrN pt},0) -- ({0.55*\warntrN pt},0) -- cycle;
+    \fill[black]
+      (-{0.019*\warntrN pt},{0.284*\warntrN pt})
+      -- (-{0.061*\warntrN pt},{0.646*\warntrN pt})
+      arc[start angle=180,delta angle=-180,x radius={0.061*\warntrN pt},y radius={0.047*\warntrN pt}]
+      -- ({0.019*\warntrN pt},{0.284*\warntrN pt})
+      -- cycle;
+    \fill[black] (0,{0.196*\warntrN pt}) circle[radius={0.054*\warntrN pt}];
+  }%
+}
+
 \begin{document}
 
 \setlength{\fboxsep}{0pt}
@@ -264,7 +287,7 @@ void consumer() {
 }
 
 
-\headerbox {Частичная оценка~\cite{Jones:1993:PEA:153676}}
+\headerbox {\warntriangle{1.1em}\,Теория\,\warntriangle{1.1em}}
 {name=impl,column=6,span=6, row=2, below=results, bottomaligned=aliasing}
 {
 \vspace{-0.4cm}
