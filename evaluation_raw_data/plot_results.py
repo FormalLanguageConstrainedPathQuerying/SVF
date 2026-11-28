@@ -73,6 +73,7 @@ Usage:
                                      [--grammars PEG PAG] [--keep-empty]
                                      [--series {full,reduced,mixed} ...]
                                      [--lang {en,ru}]
+                                     [--format {png,pdf,svg}]
 """
 
 import argparse
@@ -626,11 +627,18 @@ def main():
         default="en",
         help="language for plot titles and axis labels (default: %(default)s)",
     )
+    ap.add_argument(
+        "--format",
+        choices=["png", "pdf", "svg"],
+        default="png",
+        help="output format (default: %(default)s)",
+    )
     args = ap.parse_args()
 
     data = load_data(args.data)
     os.makedirs(args.out_dir, exist_ok=True)
     t = STRINGS[args.lang]
+    ext = f".{args.format}"
 
     # Selection criteria for the reduced best-of series: the winning variant
     # per benchmark is the one with the lowest value of the quantity the
@@ -654,7 +662,7 @@ def main():
                     agg,
                     benches,
                     "time",
-                    f"time_{g}.png",
+                    f"time_{g}{ext}",
                     t["y_time"],
                     t["title_time"].format(label=label),
                     args.out_dir,
@@ -665,7 +673,7 @@ def main():
                     agg,
                     benches,
                     "time_sum",
-                    f"time_total_{g}.png",
+                    f"time_total_{g}{ext}",
                     t["y_time_total"],
                     t["title_time_total"].format(label=label),
                     args.out_dir,
@@ -675,7 +683,7 @@ def main():
                     agg,
                     benches,
                     "mem",
-                    f"memory_{g}.png",
+                    f"memory_{g}{ext}",
                     t["y_mem"],
                     t["title_mem"].format(label=label),
                     args.out_dir,
@@ -685,7 +693,7 @@ def main():
                     agg,
                     benches,
                     "time",
-                    f"speedup_{g}.png",
+                    f"speedup_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup"].format(label=label),
                     args.out_dir,
@@ -694,7 +702,7 @@ def main():
                     agg,
                     benches,
                     "time_sum",
-                    f"speedup_total_{g}.png",
+                    f"speedup_total_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup_total"].format(label=label),
                     args.out_dir,
@@ -703,7 +711,7 @@ def main():
                     agg,
                     benches,
                     "mem",
-                    f"memory_ratio_{g}.png",
+                    f"memory_ratio_{g}{ext}",
                     t["y_mem_ratio"],
                     t["title_mem_ratio"].format(label=label),
                     args.out_dir,
@@ -711,7 +719,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_time, benches, SOLVER_ORDER),
                     benches,
-                    f"violin_time_{g}.png",
+                    f"violin_time_{g}{ext}",
                     t["title_violin_time"].format(label=label),
                     args.out_dir,
                     not args.linear_y,
@@ -722,7 +730,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_mem, benches, SOLVER_ORDER),
                     benches,
-                    f"violin_memory_{g}.png",
+                    f"violin_memory_{g}{ext}",
                     t["title_violin_mem"].format(label=label),
                     args.out_dir,
                     args.log_y,
@@ -742,7 +750,7 @@ def main():
                     resolve_best(agg, benches, sel_time),
                     benches,
                     "time",
-                    f"time_{g}.png",
+                    f"time_{g}{ext}",
                     t["y_time"],
                     t["title_time_bestof"].format(label=label),
                     red_dir,
@@ -755,7 +763,7 @@ def main():
                     resolve_best(agg, benches, sel_time_sum),
                     benches,
                     "time_sum",
-                    f"time_total_{g}.png",
+                    f"time_total_{g}{ext}",
                     t["y_time_total"],
                     t["title_time_total_bestof"].format(label=label),
                     red_dir,
@@ -767,7 +775,7 @@ def main():
                     resolve_best(agg, benches, sel_mem),
                     benches,
                     "mem",
-                    f"memory_{g}.png",
+                    f"memory_{g}{ext}",
                     t["y_mem"],
                     t["title_mem_bestof"].format(label=label),
                     red_dir,
@@ -779,7 +787,7 @@ def main():
                     resolve_best(agg, benches, sel_time),
                     benches,
                     "time",
-                    f"speedup_{g}.png",
+                    f"speedup_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup_bestof"].format(label=label),
                     red_dir,
@@ -790,7 +798,7 @@ def main():
                     resolve_best(agg, benches, sel_time_sum),
                     benches,
                     "time_sum",
-                    f"speedup_total_{g}.png",
+                    f"speedup_total_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup_total_bestof"].format(label=label),
                     red_dir,
@@ -801,7 +809,7 @@ def main():
                     resolve_best(agg, benches, sel_mem),
                     benches,
                     "mem",
-                    f"memory_ratio_{g}.png",
+                    f"memory_ratio_{g}{ext}",
                     t["y_mem_ratio"],
                     t["title_mem_ratio_bestof"].format(label=label),
                     red_dir,
@@ -811,7 +819,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_time, benches, REDUCED_SOLVERS),
                     benches,
-                    f"violin_time_{g}.png",
+                    f"violin_time_{g}{ext}",
                     t["title_violin_time_bestof"].format(label=label),
                     red_dir,
                     not args.linear_y,
@@ -822,7 +830,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_mem, benches, REDUCED_SOLVERS),
                     benches,
-                    f"violin_memory_{g}.png",
+                    f"violin_memory_{g}{ext}",
                     t["title_violin_mem_bestof"].format(label=label),
                     red_dir,
                     args.log_y,
@@ -841,7 +849,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_time),
                     benches,
                     "time",
-                    f"time_{g}.png",
+                    f"time_{g}{ext}",
                     t["y_time"],
                     t["title_time_bestpocr"].format(label=label),
                     mix_dir,
@@ -854,7 +862,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_time_sum),
                     benches,
                     "time_sum",
-                    f"time_total_{g}.png",
+                    f"time_total_{g}{ext}",
                     t["y_time_total"],
                     t["title_time_total_bestpocr"].format(label=label),
                     mix_dir,
@@ -866,7 +874,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_mem),
                     benches,
                     "mem",
-                    f"memory_{g}.png",
+                    f"memory_{g}{ext}",
                     t["y_mem"],
                     t["title_mem_bestpocr"].format(label=label),
                     mix_dir,
@@ -878,7 +886,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_time),
                     benches,
                     "time",
-                    f"speedup_{g}.png",
+                    f"speedup_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup_bestpocr"].format(label=label),
                     mix_dir,
@@ -889,7 +897,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_time_sum),
                     benches,
                     "time_sum",
-                    f"speedup_total_{g}.png",
+                    f"speedup_total_{g}{ext}",
                     t["y_speedup"],
                     t["title_speedup_total_bestpocr"].format(label=label),
                     mix_dir,
@@ -900,7 +908,7 @@ def main():
                     resolve_best_pocr(agg, benches, sel_mem),
                     benches,
                     "mem",
-                    f"memory_ratio_{g}.png",
+                    f"memory_ratio_{g}{ext}",
                     t["y_mem_ratio"],
                     t["title_mem_ratio_bestpocr"].format(label=label),
                     mix_dir,
@@ -910,7 +918,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_time, benches, MIXED_SOLVERS),
                     benches,
-                    f"violin_time_{g}.png",
+                    f"violin_time_{g}{ext}",
                     t["title_violin_time_bestpocr"].format(label=label),
                     mix_dir,
                     not args.linear_y,
@@ -921,7 +929,7 @@ def main():
                 plot_violin(
                     resolve_violin(raw_mem, benches, MIXED_SOLVERS),
                     benches,
-                    f"violin_memory_{g}.png",
+                    f"violin_memory_{g}{ext}",
                     t["title_violin_mem_bestpocr"].format(label=label),
                     mix_dir,
                     args.log_y,
