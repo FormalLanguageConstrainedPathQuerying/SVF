@@ -20,6 +20,9 @@ doxygen/
 *.bc
 *.opt
 *.log
+*.aux
+*.bbl
+*.blg
 *.status
 *.obj
 *.svf
