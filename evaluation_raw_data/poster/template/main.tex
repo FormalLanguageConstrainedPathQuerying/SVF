@@ -332,26 +332,17 @@ $$}}
 }
 
 \setlength{\tabcolsep}{5pt}
-\headerbox{Оценка: 2D-свёртка}{name=scaling,span=9,column=3,row=2,below=rdfs}{
-\begin{minipage}[t]{0.26\textwidth}
-  \vspace{0pt}
-\textbf{Применение}: извлечение данных в компьютерной криминалистике. \\
-\textbf{Исходное изображение}: случайное изображение объёмом 1 ГБ. \\
-\textbf{Фильтры}: случайные квадратные фильтры со стороной от 3 до 255.
+\headerbox{Уменьшение потребления памяти}{name=scaling,span=9,column=3,row=2,below=rdfs}{
+% Два графика в ряд на всю ширину блока (duel-серия, PEG). Внутри minipage
+% размер задаём через \linewidth (= ширина minipage), а не \textwidth
+% (= ширина всего блока), иначе график вылезет за границы minipage.
+\begin{minipage}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{violin_memory_PEG}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{memory_ratio_PEG}
 \end{minipage}
-\begin{minipage}[t]{0.37\textwidth}
-  \vspace{0pt}
-  \begin{overpic}[width=0.98\textwidth]{Conv_1070-crop}
-    \put (50,65) {{GTX-1070}}
-  \end{overpic}
-\end{minipage}
-\begin{minipage}[t]{0.37\textwidth}
-  \vspace{0pt}
-  \begin{overpic}[width=0.98\textwidth]{Conv_T4-crop}
-    \put (50,65) {{Tesla T4}}
-  \end{overpic}
-\end{minipage}
-\vspace{-0.1cm}
 }
 
 \headerbox{Аппаратное обеспечение}{name=hardware,span=3,column=0,row=2,below=impl,bottomaligned=scaling}{
