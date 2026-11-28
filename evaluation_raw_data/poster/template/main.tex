@@ -1,0 +1,344 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% NIWeek 2014 Poster by T. Reveyrand
+% www.microwave.fr
+% http://www.microwave.fr/LaTeX.html
+% ---------------------------------------
+%
+% Original template created by:
+% Brian Amberg (baposter@brian-amberg.de)
+%
+% This template has been downloaded from:
+% http://www.LaTeXTemplates.com
+%
+% License:
+% CC BY-NC-SA 3.0 (http://creativecommons.org/licenses/by-nc-sa/3.0/)
+%
+% Русская версия: перевод контента, движок XeLaTeX + PT Sans.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%   PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[a0paper,portrait]{baposter}
+
+\usepackage{fontspec}
+\setmainfont{PT Sans}
+\setsansfont{PT Sans}
+\setmonofont{DejaVu Sans Mono}
+
+\usepackage[font=small,labelfont=bf]{caption} % Required for specifying captions to tables and figures
+\usepackage{booktabs} % Horizontal rules in tables
+\usepackage{relsize} % Used for making text smaller in some places
+
+\usepackage{amsmath,amsfonts,amssymb,amsthm} % Math packages
+\usepackage{eqparbox}
+\usepackage{textcomp}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{mathtools}
+\usepackage{multirow}
+\usepackage[percent]{overpic}
+%\usepackage{hyperref}
+
+%\usepackage{pgf}
+
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usetikzlibrary{shapes,arrows}
+\usetikzlibrary{arrows,automata}
+\usetikzlibrary{positioning}
+\usetikzlibrary{shapes.callouts}
+
+
+\usepackage{multicol}
+\usepackage{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{makecell}
+\usepackage{enumitem}
+\usepackage{fontawesome}
+\usepackage{xparse}
+
+
+\newcommand{\tikzmark}[1]{\tikz[overlay,remember picture] \node (#1) {};}
+\def\Put(#1,#2)#3{\leavevmode\makebox(0,0){\put(#1,#2){#3}}}
+
+%\tikzset{
+%    invisible/.style={opacity=0,text opacity=0},
+%    visible on/.style={alt=#1{}{invisible}},
+%    alt/.code args={<#1>#2>#3}{%
+%      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}} % \pgfkeysalso doesn't change the path
+%    },
+%}
+
+\NewDocumentCommand{\mycallout}{r<> O{opacity=0.8,text opacity=1} m m}{%
+\tikz[remember picture, overlay]\node[align=center, fill=cyan!20, text width=3.5cm,
+#2, rounded corners,
+draw,rectangle callout,anchor=pointer,callout relative pointer={(230:1cm)}]
+at (#3) {#4};
+}
+
+\renewcommand\theadalign{bc}
+\renewcommand\theadfont{\bfseries}
+\renewcommand\theadgape{\Gape[4pt]}
+\renewcommand\cellgape{\Gape[4pt]}
+
+%for [[ ]]
+\usepackage{stmaryrd}
+
+\setlist[itemize]{leftmargin=*}
+
+\graphicspath{{figures/}} % Directory in which figures are stored
+
+ \definecolor{bordercol}{RGB}{40,40,40} % Border color of content boxes
+ \definecolor{headercol1}{RGB}{210,235,250} % Background color for the header in the content boxes (left side)
+ \definecolor{headercol2}{RGB}{210,235,250} % Background color for the header in the content boxes (right side)
+ \definecolor{headerfontcol}{RGB}{0,0,0} % Text color for the header text in the content boxes
+ \definecolor{boxcolor}{RGB}{240,255,255} % Background color for the content in the content boxes
+
+\tikzset{
+    state/.style={
+           ellipse,
+           draw=black, thin,
+           minimum height=0.5cm,
+           minimum width=0.6cm,
+           text centered,
+           font=\scriptsize
+           },
+    horiz/.style={
+           % font=\tiny,
+           inner sep=3pt,
+           font=\bf
+
+           } ,
+    point/.style={
+           circle,
+           minimum width = 5pt,
+           fill
+           }
+}
+
+\begin{document}
+
+\setlength{\fboxsep}{0pt}
+
+\background{ % Set the background to an image (background.pdf)
+\begin{tikzpicture}[remember picture,overlay]
+\draw (current page.north west)+(-2em,2em) node[anchor=north west]
+{\includegraphics[height=1.1\textheight]{background}};
+\end{tikzpicture}
+}
+
+\begin{poster}{
+grid=false,
+columns=12, % because reasons
+borderColor=bordercol, % Border color of content boxes
+headerColorOne=headercol1, % Background color for the header in the content boxes (left side)
+headerColorTwo=headercol2, % Background color for the header in the content boxes (right side)
+headerFontColor=headerfontcol, % Text color for the header text in the content boxes
+boxColorOne=boxcolor, % Background color for the content in the content boxes
+headershape=rectangle, % Specify the rounded corner in the content box headers
+headerfont=\Large\sf\bf, % Font modifiers for the text in the content box headers
+textborder=none,
+background=none,
+headerborder=none, % Change to closed for a line under the content box headers
+boxshade=plain
+}
+{\includegraphics[width=2.5cm]{figures/PPoPP.pdf}}
+%
+%----------------------------------------------------------------------------------------
+%   TITLE AND AUTHOR NAME
+%----------------------------------------------------------------------------------------
+%
+{\bf \huge{Оптимизация GPU-программ методом частичной оценки} }
+%\\  \Large \it Контекстно-свободные грамматики и нейросети для вторичной структуры} % Poster title
+{%\begin{center}
+\vspace{0.3em}
+\begin{tabular}[h]{ccc}
+\smaller{Aleksey Tyurin$^{2}$} & \smaller \textbf{Semyon Grigorev$^{1,2}$} & \smaller{Daniil Berezun$^{1}$} \\   % Author names
+\smaller  {alekseytyurinspb@gmail.com} & \smaller  {s.v.grigoriev@spbu.ru, } & \smaller  {daniil.berezun@jetbrains.com} \\
+ & \smaller  {Semyon.Grigorev@jetbrains.com}  &
+\end{tabular}\\
+\smaller \it { $^1$JetBrains Research, Россия   \ \ \ \ \  $^2$Санкт-Петербургский государственный университет, Россия }
+%\end{center}
+}
+{\includegraphics[width=2.5cm]{SPbGU_Logo.png}} % University/lab logo
+
+%----------------------------------------------------------------------------------------
+%   INTRODUCTION
+%----------------------------------------------------------------------------------------
+\begin{posterbox}[name=CFPQ,column=0,row=0, span=4]{Постановка задачи}
+
+  Поток данных в памяти — узкое место GPGPU-программ.
+  При анализе данных часть параметров ядра остаётся фиксированной во многих запусках.
+  \begin{itemize}
+    \item Шаблоны при поиске подстрок
+    \item HMM при поиске гомологий
+    \item Запрос при работе с графовыми базами данных
+  \end{itemize}
+  Известные параметры всё равно увеличивают трафик памяти. \textbf{Можно ли автоматически оптимизировать процедуру, если часть параметров известна?}
+\end{posterbox}
+
+\headerbox {Мотивирующий пример}
+{name=matrices,column=0,span=6, row=2, below=CFPQ}%,bottomaligned=sol2}
+{
+\includegraphics[width=\textwidth]{CodeSample1.pdf}
+\vspace{-1cm}
+}
+
+\headerbox {Результаты}{name=results,column=4,row=0, span=4, bottomaligned=CFPQ}{
+\begin{itemize}
+  \item Процедуры с частично известными параметрами можно оптимизировать с помощью \textbf{частичной оценки}~\cite{Jones:1993:PEA:153676}.
+  \begin{itemize}
+    \item Оптимизированная процедура поиска подстрок работает до 2 раз быстрее.
+    \item Автоматически оптимизированная процедура 2D-свёртки сопоставима с ручной оптимизацией.
+    \item Эффект оптимизации зависит от архитектуры GPU и начального паттерна обращений к памяти.
+  \end{itemize}
+  \end{itemize}
+}
+
+\headerbox {Перспективные направления}{name=answers,column=8,row=0, span=4, bottomaligned=results}{
+
+  \begin{itemize}
+    \item Использование LLVM.mix — частичного оценщика для LLVM IR — чтобы писать на CUDA C вместо DSL.
+    \item Снижение накладных расходов специализации для применения во время выполнения.
+    \item Интеграция со спиллингом регистров в общую память~\cite{DBLP:journals/corr/abs-1907-02894}.
+    \item Оценка на реальных примерах.
+    \begin{itemize}
+      \item Поиск гомологий в биоинформатике.
+      \item Сопоставление регулярных выражений.
+    \end{itemize}
+  \end{itemize}
+
+}
+
+
+\headerbox {Частичная оценка~\cite{Jones:1993:PEA:153676}}
+{name=impl,column=6,span=6, row=2, below=results, bottomaligned=matrices}
+{
+\vspace{-0.4cm}
+{\small{$$
+%\begin{multline}
+   \llbracket \underbrace{handleData}_{handleData} \rrbracket [filterParams, data] =
+   \llbracket \underbrace{\overbrace{mix}^{\mathclap{\text{partial evaluator}}} \rrbracket [handleData,filterParams]}_{handleData_{mix}}\rrbracket [data]
+%\end{multline}
+$$}}
+%\vspace{5cm}
+
+\hspace{7cm}$\llbracket mix \rrbracket [handleData,[|2;3|]]$\\
+
+\includegraphics[width=0.99\textwidth]{CodeSample2.pdf}
+}
+
+
+
+
+\headerbox{Оценка: поиск подстрок}{name=rdfs,span=9,column=3,row=3,below=matrices}{
+%\vspace{0.05cm}
+%\begin{table}[h]
+%\rowcolors{1}{}{red}
+\begin{minipage}[t]{0.26\textwidth}
+  \vspace{0pt}
+\textbf{Применение}: извлечение данных в компьютерной криминалистике. \\
+\textbf{Исходная строка}: массив байтов с реального жёсткого диска. \\
+\textbf{Шаблоны}: 16 сигнатур файлов из таблицы сигнатур GCK~\cite{fSign}.
+\end{minipage}
+\begin{minipage}[t]{0.37\textwidth}
+  \vspace{0pt}
+  \begin{overpic}[width=0.98\textwidth]{Substr_1070-crop}
+    \put (50,65) {{GTX-1070}}
+  \end{overpic}
+\end{minipage}
+\begin{minipage}[t]{0.37\textwidth}
+  \vspace{0pt}
+  \begin{overpic}[width=0.98\textwidth]{Substr_T4-crop}
+    \put (50,65) {{Tesla T4}}
+  \end{overpic}
+\end{minipage}
+\vspace{-0.1cm}
+}
+
+\headerbox{Реализация}{name=impl,span=3,column=0,row=3,below=matrices}{
+Мы используем фреймворк AnyDSL~\cite{LeiBa} для частичной оценки ahead-of-time.
+\begin{itemize}
+  \item Поиск подстрок: частично оценённая наивная реализация и наивная реализация с различными расположениями шаблонов.
+  \item 2D-свёртка: версии из примеров CUDA SDK с вручную развёрнутыми циклами для ряда размеров фильтров и без такой оптимизации; частично оценённая версия, эквивалентная примеру SDK без развёртки.
+  \end{itemize}
+
+}
+
+\setlength{\tabcolsep}{5pt}
+\headerbox{Оценка: 2D-свёртка}{name=scaling,span=9,column=3,row=2,below=rdfs}{
+\begin{minipage}[t]{0.26\textwidth}
+  \vspace{0pt}
+\textbf{Применение}: извлечение данных в компьютерной криминалистике. \\
+\textbf{Исходное изображение}: случайное изображение объёмом 1 ГБ. \\
+\textbf{Фильтры}: случайные квадратные фильтры со стороной от 3 до 255.
+\end{minipage}
+\begin{minipage}[t]{0.37\textwidth}
+  \vspace{0pt}
+  \begin{overpic}[width=0.98\textwidth]{Conv_1070-crop}
+    \put (50,65) {{GTX-1070}}
+  \end{overpic}
+\end{minipage}
+\begin{minipage}[t]{0.37\textwidth}
+  \vspace{0pt}
+  \begin{overpic}[width=0.98\textwidth]{Conv_T4-crop}
+    \put (50,65) {{Tesla T4}}
+  \end{overpic}
+\end{minipage}
+\vspace{-0.1cm}
+}
+
+\headerbox{Аппаратное обеспечение}{name=hardware,span=3,column=0,row=2,below=impl,bottomaligned=scaling}{
+
+\begin{itemize}
+  \item GTX-1070: архитектура Pascal, 8 ГБ GDDR5, 1920 CUDA-ядер.
+  \item Tesla T4: архитектура Turing, 16 ГБ GDDR6, 2560 CUDA-ядер.
+  \end{itemize}
+
+}
+
+\headerbox {\smaller{Контакты}}{name=contact,column=0,span=5,below=scaling}{
+\small
+\begin{minipage}[t]{0.75\textwidth}
+  \vspace{0pt}
+Наша команда:
+\begin{itemize}
+  \item Semyon Grigorev: \href{mailto:s.v.grigoriev@spbu.ru}{s.v.grigoriev@spbu.ru}
+  \item Aleksey Tyurin: \href{mailto:alekseytyurinspb@gmail.com}{alekseytyurinspb@gmail.com}
+  \item Daniil Berezun: \href{mailto:daniil.berezun@jetbrains.com}{daniil.berezun@jetbrains.com}
+\end{itemize}
+
+\end{minipage}
+~
+\begin{minipage}[t]{2cm}
+  \vspace{0pt}
+\includegraphics[width=2cm]{jbr-gpuSpec.pdf}
+\end{minipage}
+
+}
+
+\headerbox {\smaller{Благодарности}}{name=ack,column=0,span=5,below=contact}{%bottomaligned=references
+\small
+Исследование поддержано грантом РФФИ 18-01-00380 и грантом JetBrains Research.
+}
+
+
+\headerbox{\smaller{Список литературы}}{name=references,column=5,span=7,below=scaling,,bottomaligned=ack}{
+
+    \scriptsize % Reduce the font size in this block
+    \renewcommand{\section}[2]{\vskip 0.05em} % Get rid of the default "References" section title
+    \nocite{*} % Insert publications even if they are not cited in the poster
+    \bibliographystyle{IEEEtran}
+    \bibliography{biblio} % Use biblio.bib as the bibliography file
+}
+
+
+
+\end{poster}
+
+
+\end{document}
