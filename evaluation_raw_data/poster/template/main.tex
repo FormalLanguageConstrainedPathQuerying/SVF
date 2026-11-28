@@ -309,10 +309,16 @@ $$}}
 
 
 
-\headerbox{Улучшение производительности}{name=rdfs,span=9,column=3,row=3,below=aliasing}{
-% Два графика в ряд на всю ширину блока (duel-серия, PEG). Внутри minipage
-% размер задаём через \linewidth (= ширина minipage), а не \textwidth
-% (= ширина всего блока), иначе график вылезет за границы minipage.
+% Правый столбец: три нативных блока baposter, стопкой. Верхний
+% («Эксперименты») выровнен по верху с «Реализация» (оба below=aliasing).
+\headerbox{Эксперименты}{name=experiments,span=9,column=3,below=aliasing}{
+% TODO: описание экспериментов будет добавлено позже.
+\mbox{}
+}
+
+\headerbox{Улучшение производительности}{name=rdfs,span=9,column=3,below=experiments}{
+% Два графика в ряд (duel-серия, PEG). Внутри minipage размер задаём
+% через \linewidth (= ширина minipage), а не \textwidth.
 \begin{minipage}[t]{0.49\textwidth}
   \includegraphics[width=\linewidth]{violin_time_PEG}
 \end{minipage}%
@@ -322,20 +328,8 @@ $$}}
 \end{minipage}
 }
 
-\headerbox{Реализация}{name=impl,span=3,column=0,row=3,below=aliasing}{
-Мы используем фреймворк AnyDSL~\cite{LeiBa} для частичной оценки ahead-of-time.
-\begin{itemize}
-  \item Поиск подстрок: частично оценённая наивная реализация и наивная реализация с различными расположениями шаблонов.
-  \item 2D-свёртка: версии из примеров CUDA SDK с вручную развёрнутыми циклами для ряда размеров фильтров и без такой оптимизации; частично оценённая версия, эквивалентная примеру SDK без развёртки.
-  \end{itemize}
-
-}
-
-\setlength{\tabcolsep}{5pt}
-\headerbox{Уменьшение потребления памяти}{name=scaling,span=9,column=3,row=2,below=rdfs}{
-% Два графика в ряд на всю ширину блока (duel-серия, PEG). Внутри minipage
-% размер задаём через \linewidth (= ширина minipage), а не \textwidth
-% (= ширина всего блока), иначе график вылезет за границы minipage.
+\headerbox{Уменьшение потребления памяти}{name=scaling,span=9,column=3,below=rdfs}{
+% Два графика в ряд (duel-серия, PEG).
 \begin{minipage}[t]{0.49\textwidth}
   \includegraphics[width=\linewidth]{violin_memory_PEG}
 \end{minipage}%
@@ -345,13 +339,15 @@ $$}}
 \end{minipage}
 }
 
-\headerbox{Аппаратное обеспечение}{name=hardware,span=3,column=0,row=2,below=impl,bottomaligned=scaling}{
-
+% Левый столбец: «Реализация». below=aliasing ставит верх под aliasing,
+% bottomaligned=scaling тянет низ до дна третьего правого блока — блок
+% растягивается на всю высоту трёх правых блоков, стиль полностью нативный.
+\headerbox{Реализация}{name=realization,span=3,column=0,below=aliasing,bottomaligned=scaling}{
+Мы используем фреймворк AnyDSL~\cite{LeiBa} для частичной оценки ahead-of-time.
 \begin{itemize}
-  \item GTX-1070: архитектура Pascal, 8 ГБ GDDR5, 1920 CUDA-ядер.
-  \item Tesla T4: архитектура Turing, 16 ГБ GDDR6, 2560 CUDA-ядер.
+  \item Поиск подстрок: частично оценённая наивная реализация и наивная реализация с различными расположениями шаблонов.
+  \item 2D-свёртка: версии из примеров CUDA SDK с вручную развёрнутыми циклами для ряда размеров фильтров и без такой оптимизации; частично оценённая версия, эквивалентная примеру SDK без развёртки.
   \end{itemize}
-
 }
 
 \headerbox {\smaller{Контакты}}{name=contact,column=0,span=5,below=scaling}{
