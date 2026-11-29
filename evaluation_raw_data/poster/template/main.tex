@@ -53,7 +53,8 @@
 \usetikzlibrary{arrows,automata}
 \usetikzlibrary{positioning}
 \usetikzlibrary{shapes.callouts}
-
+\usetikzlibrary{arrows.meta, bending}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
 
 \usepackage{multicol}
 \usepackage{hyperref}
@@ -127,18 +128,18 @@ at (#3) {#4};
            }
 }
 
-% Знак предупреждения — перерисован в TikZ под figures/causion.png:
+% Знак предупреждения --- перерисован в TikZ под figures/causion.png:
 % белый скруглённый треугольник, красная рамка #CC0000, чёрный «!».
-% Вне треугольника — прозрачный фон. Аргумент — высота треугольника (напр. 1.1em).
+% Вне треугольника --- прозрачный фон. Аргумент --- высота треугольника (напр. 1.1em).
 \definecolor{warnred}{RGB}{204,0,0}
 \newlength{\warntrH}
 \newcommand{\warntriangle}[1]{%
-  % Все координаты и толщина рамки — доли высоты (\warntrN, в pt):
+  % Все координаты и толщина рамки --- доли высоты (\warntrN, в pt):
   % так рамка масштабируется вместе с треугольником (scale этого не делает).
   \setlength{\warntrH}{#1}%
   \pgfmathsetmacro{\warntrN}{\the\warntrH/1pt}%
   % baseline на нижней точке треугольника (y=0): дно иконки садится на
-  % базовую линию текста — выравнивание по нижнему краю, а не по центру.
+  % базовую линию текста --- выравнивание по нижнему краю, а не по центру.
   \tikz[baseline={0pt}]{%
     \filldraw[fill=white, draw=warnred, line width={0.108*\warntrN pt}, rounded corners={0.07*\warntrN pt}]
       (0,{\warntrN pt}) -- (-{0.55*\warntrN pt},0) -- ({0.55*\warntrN pt},0) -- cycle;
@@ -151,6 +152,8 @@ at (#3) {#4};
     \fill[black] (0,{0.196*\warntrN pt}) circle[radius={0.054*\warntrN pt}];
   }%
 }
+
+\newcommand{\tikzmark}[1]{\tikz[overlay,remember picture] \node (#1) {};}
 
 \begin{document}
 
@@ -178,47 +181,58 @@ background=none,
 headerborder=none, % Change to closed for a line under the content box headers
 boxshade=plain
 }
-{\includegraphics[width=2.5cm]{figures/PPoPP.pdf}}
+{\includegraphics[width=4cm]{figures/cpp.png}}
 %
 %----------------------------------------------------------------------------------------
 %   TITLE AND AUTHOR NAME
 %----------------------------------------------------------------------------------------
 %
-{\bf \huge{Оптимизация GPU-программ методом частичной оценки} }
+{\bf \huge{Межпроцедурный статический анализ для С/С++} }
 %\\  \Large \it Контекстно-свободные грамматики и нейросети для вторичной структуры} % Poster title
 {%\begin{center}
 \vspace{0.3em}
-\begin{tabular}[h]{ccc}
-\smaller{Aleksey Tyurin$^{2}$} & \smaller \textbf{Semyon Grigorev$^{1,2}$} & \smaller{Daniil Berezun$^{1}$} \\   % Author names
-\smaller  {alekseytyurinspb@gmail.com} & \smaller  {s.v.grigoriev@spbu.ru, } & \smaller  {daniil.berezun@jetbrains.com} \\
- & \smaller  {Semyon.Grigorev@jetbrains.com}  &
-\end{tabular}\\
-\smaller \it { $^1$JetBrains Research, Россия   \ \ \ \ \  $^2$Санкт-Петербургский государственный университет, Россия }
-%\end{center}
+\smaller \textbf{Семён Григорьев}\\
+\smaller \it {Санкт-Петербургский государственный университет}
+%\begin{tabular}[h]{ccc}
+%\smaller{Aleksey Tyurin$^{1}$} & \smaller \textbf{Семён Григорьев$^{1}$} & \smaller{Daniil Berezun$^{1}$} \\   % Author names
+%%\smaller  {alekseytyurinspb@gmail.com} & \smaller  {s.v.grigoriev@spbu.ru, } & \smaller  {daniil.berezun@jetbrains.com}
+%\end{tabular}\\
+%\smaller \it {$^1$Санкт-Петербургский государственный университет, Россия }
+%%\end{center}
 }
 {\includegraphics[width=2.5cm]{SPbGU_Logo.png}} % University/lab logo
 
 %----------------------------------------------------------------------------------------
 %   INTRODUCTION
 %----------------------------------------------------------------------------------------
-\begin{posterbox}[name=CFPQ,column=0,row=0, span=4]{Статический анализ кода}
+\begin{posterbox}[name=CFPQ,column=0,row=0, span=6]{Статический анализ кода}
 
-  Статический анализ кода находит дефекты до запуска программы — без её выполнения.
-  Для C/C++ это критично: язык не защищает от ошибок указателей, и утечки памяти,
-  use-after-free и гонки проявляются уже в рантайме как падения и уязвимости.
-  Такой анализ повышает безопасность, надёжность и поддерживаемость крупных проектов.
+  Статический анализ кода находит дефекты до запуска программы.
+  Для C/C++ это критично: ошибки работы с указателями, утечки памяти,
+  use-after-free проявляются в рантайме как падения и уязвимости.
+  \begin{itemize}
+    \item Повышение безопасности, надёжности и сопровождаемости проектов.
+    Даже LLM иногда нужны инструменты для стабильного предсказуемого результата. И чтобы токены экономить.
+    \item Для крупных проектов \textbf{важна производительность анализа}.
+    Но не в ущерб точности.
+  \end{itemize}
 
-  \vspace{0.4cm}
-  Мы работаем с инструментами статического анализа \textbf{LLVM} и \textbf{SVF}:
-  \vspace{0.3cm}
+
+  %\vspace{0.4cm}
+
+  %\vspace{0.3cm}
   % baposter печатает на базовой бумаге (fontscale=0.292) и растягивает до A0:
   % всё масштабируется в 1/0.292 ≈ 3.42 раза. height=1.2cm в исходнике → ~4.1см на постере.
   \begin{center}
-    \setlength{\tabcolsep}{0pt}
-    \begin{tabular}{@{}c@{\hspace{0.6cm}}c@{}}
-      \includegraphics[height=1.2cm]{figures/LLVMWyvernBig.png} &
-      \includegraphics[height=1.2cm]{figures/svf_logo_2.png}
-    \end{tabular}
+    %\setlength{\tabcolsep}{0pt}
+    %\begin{tabular}{@{}c@{\hspace{0.6cm}}c@{} c@{}}
+      \includegraphics[height=1.2cm, valign=c]{figures/LLVMWyvernBig.png}
+      \hspace{2cm}
+      \includegraphics[height=1.2cm, valign=c]{GraphBlasLogo.png}
+      \hspace{2cm}
+      \includegraphics[height=1.2cm, valign=c]{figures/svf_logo_2.png}
+    %\end{tabular}\\
+
   \end{center}
 \end{posterbox}
 
@@ -237,7 +251,7 @@ boxshade=plain
 \setlength{\aliascodeW}{\aliascharW}
 \multiply\aliascodeW by 62                      % 62 = самая длинная строка (символов)
 \adjustbox{width=\linewidth}{%
-  \vbox{\hsize=\aliascodeW
+  \vbox{\hsize=\aliascodeW  \tikzmark{start}
     \begin{minted}[fontsize=\large]{cpp}
 struct Widget { void render(); };
 void* slot;
@@ -254,56 +268,121 @@ void consumer() {
     w->render();   // тот же объект, что в producer?
 }
     \end{minted}
-  }%
+    \tikzmark{end}
+  }
 }
-\vspace{0.2cm}
-\textbf{producer} и \textbf{consumer} не вызывают друг друга: указатель идёт через память и границу функции — путь $w_1 \xrightarrow{\mathrm{copy}} p \xrightarrow{\mathrm{store}} \mathrm{slot} \xleftarrow{\mathrm{load}} w_2$. Анализатор обязан связать их. На реальных программах таких путей — миллионы, и классический worklist-алгоритм идёт по ним по одному: минуты–часы на файл.
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[red, line width=2pt] ([xshift=95pt,yshift=20pt]end.west) -- ([xshift=270pt,yshift=20pt]end.west);
+  \end{tikzpicture}
+%\vspace{-0.5cm}
+%\textbf{producer} и \textbf{consumer} не вызывают друг друга: указатель идёт через память и границу функции --- путь $w_1 \xrightarrow{\mathrm{copy}} p \xrightarrow{\mathrm{store}} \mathrm{slot} \xrightarrow{\mathrm{load}} w_2$.
 
-\textbf{Почему важно:} от ответа зависят devirtualization, dead-store elimination, поиск UAF/утечек и многое другое.
+\textbf{От ответа} зависят девиртуализация, dead-store elimination, поиск UAF/утечек и многое другое.
 \end{posterbox}
 
-\headerbox {Результаты}{name=results,column=4,row=0, span=4, bottomaligned=CFPQ}{
-\begin{itemize}
-  \item Процедуры с частично известными параметрами можно оптимизировать с помощью \textbf{частичной оценки}~\cite{Jones:1993:PEA:153676}.
+
+\headerbox {Информация}{name=answers,column=6,row=0, span=6, bottomaligned=CFPQ}{
+
+\begin{minipage}[t]{0.49\textwidth}
   \begin{itemize}
-    \item Оптимизированная процедура поиска подстрок работает до 2 раз быстрее.
-    \item Автоматически оптимизированная процедура 2D-свёртки сопоставима с ручной оптимизацией.
-    \item Эффект оптимизации зависит от архитектуры GPU и начального паттерна обращений к памяти.
+    \item Алексей Отращенко, МФТИ
+    \item Николай Ефанов, МФТИ
+    \item Ильхом Комбаев, СПбГУ
+    \item Семён Григорьев, СПбГУ
   \end{itemize}
-  \end{itemize}
+  \vfill
+  \begin{center}
+    \includegraphics[width=2cm]{rsdpisuy.pdf}
+  \end{center}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.49\textwidth}
+  \begin{itemize}
+     \item Репозиторий проекта
+     \item Детали экспериментов
+     \item \textbf{Больше графиков и цифр}
+     \item \textbf{Попробовать запустить}
+  \end{itemize}\\
+  \vfill
+  \begin{center}
+    \includegraphics[width=2cm]{qr-code-our-svf.pdf}
+  \end{center}
+\end{minipage}
+
+
+
 }
 
-\headerbox {Перспективные направления}{name=answers,column=8,row=0, span=4, bottomaligned=results}{
-
-  \begin{itemize}
-    \item Использование LLVM.mix — частичного оценщика для LLVM IR — чтобы писать на CUDA C вместо DSL.
-    \item Снижение накладных расходов специализации для применения во время выполнения.
-    \item Интеграция со спиллингом регистров в общую память~\cite{DBLP:journals/corr/abs-1907-02894}.
-    \item Оценка на реальных примерах.
-    \begin{itemize}
-      \item Поиск гомологий в биоинформатике.
-      \item Сопоставление регулярных выражений.
-    \end{itemize}
-  \end{itemize}
-
-}
-
-
-\headerbox {\warntriangle{1.1em}\,Теория\,\warntriangle{1.1em}}
-{name=impl,column=6,span=6, row=2, below=results, bottomaligned=aliasing}
+\headerbox {\warntriangle{1.1em}\,\warntriangle{1.1em}\,\warntriangle{1.1em}\,Теория\,\warntriangle{1.1em}\,\warntriangle{1.1em}\,\warntriangle{1.1em}}
+{name=impl,column=6,span=6, row=2, below=answers, bottomaligned=aliasing}
 {
-\vspace{-0.4cm}
-{\small{$$
-%\begin{multline}
-   \llbracket \underbrace{handleData}_{handleData} \rrbracket [filterParams, data] =
-   \llbracket \underbrace{\overbrace{mix}^{\mathclap{\text{partial evaluator}}} \rrbracket [handleData,filterParams]}_{handleData_{mix}}\rrbracket [data]
-%\end{multline}
-$$}}
-%\vspace{5cm}
+  \begin{itemize}
+     \item Ряд задач статического анализа сводятся к достижимости с ограничениями в терминах контекстно-свободных языков~\cite{271338.271343}
+     \item Для данного графа $\matcal{G}$ и контекстно-свободного языка $\mathcal{L}$ построить $$R = \{(u,v) \mid \omega(u \pi v) \in \mathcal{L}\}$$
+     $$\omega(u \pi v): \textit{слово из меток вдоль пути из $u$ в $v$}$$
+     %\item Приближение сверху (не теряем, но ложные)
+     %\item Линейная алгебра
 
-\hspace{7cm}$\llbracket mix \rrbracket [handleData,[|2;3|]]$\\
+  \end{itemize}
 
-\includegraphics[width=0.99\textwidth]{CodeSample2.pdf}
+  \begin{minipage}{0.69\textwidth}
+    Ограничение на пути: $$S \to S \ S \mid a \mid ⁢\varepsilon \mid \textit{call}_i \ S \  \textit{ret}_i $$
+    Валидный путь:
+    \begin{center}
+      \textcolor{green}{$ \ \xrightarrow{\textit{call}_1} \ \xrightarrow{a} \ \xrightarrow{a} \ \xrightarrow{\textit{ret}_1} \ \xrightarrow{a} \ \xrightarrow{\textit{call}_2} \ \xrightarrow{a} \ \xrightarrow{a} \ \xrightarrow{\textit{ret}_2}$}
+    \end{center}
+    \vfill
+    Невозможный путь: \textcolor{red}{$ \ \xrightarrow{\textit{call}_1} \ \xrightarrow{a} \ \xrightarrow{a} \ \xrightarrow{\textit{ret}_2}$}
+  \end{minipage}
+    \hfill
+\begin{minipage}{0.29\textwidth}
+  \scalebox{0.6}{
+\begin{tikzpicture}[
+  scale=1.1,
+  dot/.style  = {circle, fill=black, inner sep=1.1pt},
+  aedge/.style= {-{Stealth[length=2.2mm]}, semithick},
+  xedge/.style= {-{Stealth[length=2.6mm]}, thick},
+  lbl/.style  = {font=\small\itshape}
+]
+
+% ---------- левый эллипс ----------
+\draw[semithick] (0,0.5) ellipse (0.9 and 2.3);
+
+\node (F) at (0, 3.0) {$\mathcal{F}$}
+\node[dot] (P1) at (0, 2.3) {};
+\node[dot] (P2) at (0, 1.5) {};
+\node[dot] (P3) at (0, -0.5) {};
+\node[dot] (P4) at (0,-1.2) {};
+
+%\draw[aedge] (P1) to[bend left=10]  node[lbl, right] {$a$} (P2);
+\draw[aedge] (P2) to[bend left=12]  node[lbl, right] {$a$} (P3);
+%\draw[aedge] (P3) to[bend left=10]  node[lbl, right] {$a$} (P4);
+
+% ---------- правый эллипс ----------
+\draw[semithick] (3.0,0.5) ellipse (0.9 and 2.3);
+
+\node (F) at (3.0, 3.0) {$\mathcal{G}$}
+
+\node[dot] (Q1) at (3.0, 2.20) {};
+\node[dot] (Q2) at (3.0, 0.85) {};
+\node[dot] (Q4) at (3.0,-1.2) {};
+
+\draw[aedge] (Q1) to[bend left=10]  node[lbl, left] {$a$} (Q2);
+\draw[aedge] (Q2) to[bend left=12]  node[lbl, left] {$a$} (Q4);
+
+% ---------- межсетевые рёбра ----------
+\draw[green, xedge] (P1) to[bend left=6]
+      node[lbl, above=2pt] {call$_1$} (Q1);
+\draw[green, xedge] (Q4) to[bend right=8]
+      node[lbl, below=5pt, pos=0.45] {ret$_1$} (P2);
+\draw[blue, xedge] (P3) to[bend right=8]
+      node[lbl, above=10pt, pos=0.55] {call$_2$} (Q1);
+\draw[blue, xedge] (Q4) to[bend right=6]
+      node[lbl, below=2pt] {ret$_2$} (P4);
+
+\end{tikzpicture}
+}
+\end{minipage}
 }
 
 
@@ -311,12 +390,30 @@ $$}}
 
 % Правый столбец: три нативных блока baposter, стопкой. Верхний
 % («Эксперименты») выровнен по верху с «Реализация» (оба below=aliasing).
-\headerbox{Эксперименты}{name=experiments,span=9,column=3,below=aliasing}{
-% TODO: описание экспериментов будет добавлено позже.
-\mbox{}
+\headerbox{Эксперименты}{name=experiments,span=8,column=4,below=aliasing}{
+\begin{minipage}{0.37\textwidth}
+  \begin{itemize}
+    \item 20 проектов, пофайловый анализ
+    \item Intel Core i9-13905H (14 ядер / 20 потоков), 32 GB RAM
+    \item \textbf{adv-mtx} --- мы, \textbf{pocr-alias} --- лучшее, что было в SVF до нас
+  \end{itemize}
+\end{minipage}
+\hfill
+\begin{minipage}{0.6\textwidth}
+\begin{tabular}{| l | c | c | c | c | c | }
+  \hline
+  Проект & Файлов & med V & max V & med E & max E\\
+  \hline
+  uvg266    & 16 & 3521.5 & 15780 & 7570  & 36834  \\
+  kvazaar   & 4  & 5090   & 5179  & 10806 & 12656  \\
+  srsRAN    & 12 & 3432.5 & 10552 & 6614  & 19840 \\
+  srsRAN\_4G & 52 & 2922   & 7855  & 5656  & 14986 \\
+  \hline
+\end{tabular}
+\end{minipage}
 }
 
-\headerbox{Улучшение производительности}{name=rdfs,span=9,column=3,below=experiments}{
+\headerbox{Улучшение производительности}{name=rdfs,span=8,column=4,below=experiments}{
 % Два графика в ряд (duel-серия, PEG). Внутри minipage размер задаём
 % через \linewidth (= ширина minipage), а не \textwidth.
 \begin{minipage}[t]{0.49\textwidth}
@@ -328,7 +425,7 @@ $$}}
 \end{minipage}
 }
 
-\headerbox{Уменьшение потребления памяти}{name=scaling,span=9,column=3,below=rdfs}{
+\headerbox{Уменьшение потребления памяти}{name=scaling,span=8,column=4,below=rdfs}{
 % Два графика в ряд (duel-серия, PEG).
 \begin{minipage}[t]{0.49\textwidth}
   \includegraphics[width=\linewidth]{violin_memory_PEG}
@@ -340,43 +437,32 @@ $$}}
 }
 
 % Левый столбец: «Реализация». below=aliasing ставит верх под aliasing,
-% bottomaligned=scaling тянет низ до дна третьего правого блока — блок
+% bottomaligned=scaling тянет низ до дна третьего правого блока --- блок
 % растягивается на всю высоту трёх правых блоков, стиль полностью нативный.
-\headerbox{Реализация}{name=realization,span=3,column=0,below=aliasing,bottomaligned=scaling}{
-Мы используем фреймворк AnyDSL~\cite{LeiBa} для частичной оценки ahead-of-time.
+\headerbox{Секрет успеха}{name=realization,span=4,column=0,below=aliasing,bottomaligned=scaling}{
 \begin{itemize}
-  \item Поиск подстрок: частично оценённая наивная реализация и наивная реализация с различными расположениями шаблонов.
-  \item 2D-свёртка: версии из примеров CUDA SDK с вручную развёрнутыми циклами для ряда размеров фильтров и без такой оптимизации; частично оценённая версия, эквивалентная примеру SDK без развёртки.
+  \item Путь к высокой производительности --- парарллельность.
+  \item Классические алгоритмы достижимости с ограничениями в виде КС языков --- алгоритмы с рабочим списком.
+  \begin{itemize}
+    \item[\faFrownO] Сложно создать эффективную параллельную реализацию.
   \end{itemize}
-}
-
-\headerbox {\smaller{Контакты}}{name=contact,column=0,span=5,below=scaling}{
-\small
-\begin{minipage}[t]{0.75\textwidth}
-  \vspace{0pt}
-Наша команда:
+  \item Высокопроизводительный алгоритм на основе линейной алгебры от Ильи Муравьева~\cite{Muravev2026-vv}.
+  \item Сложность распараллеливания скрыта в операциях линейной алгебры.
+  \begin{itemize}
+    \item[\faSmileO] Можно использовать готовые библиотеки.
+    \item[\faFrownO] Для реальных задач нужна разреженная обобщённая линейная алгебра.
+  \end{itemize}
+\end{itemize}
 \begin{itemize}
-  \item Semyon Grigorev: \href{mailto:s.v.grigoriev@spbu.ru}{s.v.grigoriev@spbu.ru}
-  \item Aleksey Tyurin: \href{mailto:alekseytyurinspb@gmail.com}{alekseytyurinspb@gmail.com}
-  \item Daniil Berezun: \href{mailto:daniil.berezun@jetbrains.com}{daniil.berezun@jetbrains.com}
+  \item GraphBLAS --- стандарт, определяющий примитивы разреженной линейной алгебры для анализа графов.
+  \item SuiteSparse:GraphBLAS --- эффективная реализация GraphBLAS.
+  \item LAGrpah --- библиотека алгоритмов анализа графов, \textbf{в которую мы добавили алгоритм Ильи Муравьёва}.
 \end{itemize}
 
-\end{minipage}
-~
-\begin{minipage}[t]{2cm}
-  \vspace{0pt}
-\includegraphics[width=2cm]{jbr-gpuSpec.pdf}
-\end{minipage}
-
-}
-
-\headerbox {\smaller{Благодарности}}{name=ack,column=0,span=5,below=contact}{%bottomaligned=references
-\small
-Исследование поддержано грантом РФФИ 18-01-00380 и грантом JetBrains Research.
 }
 
 
-\headerbox{\smaller{Список литературы}}{name=references,column=5,span=7,below=scaling,,bottomaligned=ack}{
+\headerbox{\smaller{Список литературы}}{name=references,column=0,span=12,below=scaling,,bottomaligned=ack}{
 
     \scriptsize % Reduce the font size in this block
     \renewcommand{\section}[2]{\vskip 0.05em} % Get rid of the default "References" section title
