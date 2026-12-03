@@ -55,7 +55,6 @@ Implementation: [`svf/include/CFL/CFLSolver.h`](svf/include/CFL/CFLSolver.h) · 
 | OS | Ubuntu 24.04 |
 | CPU | Intel Core i9-13905H (14 cores / 20 threads) |
 | RAM | 32 GB |
-| LLVM | <STUB: version> |
 
 ### Dataset
 
