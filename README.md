@@ -1,6 +1,6 @@
 > [!NOTE]
 > **This is a fork of [SVF-tools/SVF](https://github.com/SVF-tools/SVF) implementing a linear-algebra-based CFL reachability solver.**
-> * **Status:** Pending merge into the main repository (see [PR #XXX](https://github.com/SVF-tools/SVF/pull/XXX)).
+> * **Status:** Pending merge into the main repository (see [PR 1974](https://github.com/SVF-tools/SVF/pull/1974)).
 > * **Branch goal:** Demonstrate the performance gains and benchmarks of the new method.
 > * The original project documentation is [below](#news).
 
